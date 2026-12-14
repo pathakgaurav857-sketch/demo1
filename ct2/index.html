@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabKit — College Lab Equipment Borrowing &amp; Return System</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="logic.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">LK</span>
+        <div class="brand-text">
+          <span class="brand-name">LabKit</span>
+          <span class="brand-sub">Lab Equipment Desk</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <a href="#equipment" class="nav-link" data-view="equipment">Equipment</a>
+        <a href="#request" class="nav-link" data-view="request">Request</a>
+        <a href="#my-requests" class="nav-link" data-view="my-requests">My Requests</a>
+        <a href="#lab-desk" class="nav-link" data-view="lab-desk">Lab Desk</a>
+      </nav>
+
+      <div class="header-actions">
+        <span id="today-badge" class="today-badge" title="Active system date">
+          Today: <strong id="today-badge-date">—</strong>
+          <span id="today-sim-tag" class="sim-tag" hidden>Sim</span>
+        </span>
+        <button
+          type="button"
+          id="theme-toggle"
+          class="icon-btn"
+          aria-pressed="false"
+          aria-label="Toggle dark mode"
+          title="Toggle dark mode"
+        >
+          <span id="theme-icon" aria-hidden="true">☾</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-content">
+    <!-- ==================== VIEW A: EQUIPMENT LIST ==================== -->
+    <section id="view-equipment" class="view-section" aria-labelledby="heading-equipment">
+      <div class="section-header">
+        <div>
+          <h1 id="heading-equipment">Lab Equipment Inventory</h1>
+          <p class="section-subtitle">Browse available instruments, microcontrollers, sensors, and tools.</p>
+        </div>
+        <span id="equipment-count-label" class="count-pill">0 items</span>
+      </div>
+
+      <div class="card filter-bar">
+        <div class="filter-group filter-search">
+          <label for="eq-search" class="field-label">Search by name</label>
+          <input
+            type="search"
+            id="eq-search"
+            class="input"
+            placeholder="e.g. Arduino, Multimeter, Sensor..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-group filter-category">
+          <label for="eq-category" class="field-label">Category</label>
+          <select id="eq-category" class="input">
+            <option value="All">All Categories</option>
+          </select>
+        </div>
+
+        <div class="filter-group filter-checkbox">
+          <label class="checkbox-label" for="eq-available-only">
+            <input type="checkbox" id="eq-available-only" />
+            <span>Available only</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="equipment-grid" class="equipment-grid" aria-live="polite"></div>
+
+      <div id="equipment-empty" class="empty-state card" hidden>
+        <p class="empty-title">No items match your filters</p>
+        <p class="empty-desc">Try clearing the search term, switching category to All, or unchecking Available only.</p>
+        <button type="button" id="eq-clear-filters" class="btn btn-secondary">Clear filters</button>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW B: BORROW REQUEST FORM ==================== -->
+    <section id="view-request" class="view-section" aria-labelledby="heading-request" hidden>
+      <div class="section-header">
+        <div>
+          <h1 id="heading-request">Borrow Equipment Request</h1>
+          <p class="section-subtitle">Submit a borrowing request for approval at the Lab Desk.</p>
+        </div>
+      </div>
+
+      <div class="request-layout">
+        <div class="card form-card">
+          <div id="request-success-banner" class="alert alert-success" role="status" hidden>
+            <div class="alert-body">
+              <strong id="request-success-title">Request submitted!</strong>
+              <p id="request-success-msg"></p>
+            </div>
+            <button type="button" id="goto-my-requests-btn" class="btn btn-sm btn-secondary">
+              View My Requests
+            </button>
+          </div>
+
+          <div id="err-form" class="alert alert-error" role="alert" hidden></div>
+
+          <form id="borrow-form" novalidate>
+            <div class="form-grid">
+              <div class="form-field">
+                <label for="req-student-name" class="field-label">
+                  Student Name <span class="required">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="req-student-name"
+                  name="studentName"
+                  class="input"
+                  placeholder="e.g. Ananya Sharma"
+                  autocomplete="name"
+                />
+                <span id="err-studentName" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="req-roll-no" class="field-label">
+                  Roll Number <span class="required">*</span>
+                </label>
+                <input
+                  type="text"
+                  id="req-roll-no"
+                  name="rollNo"
+                  class="input input-uppercase"
+                  placeholder="e.g. EC24B102"
+                  autocomplete="off"
+                />
+                <span class="field-hint">Alphanumeric, min 3 characters (auto-uppercased).</span>
+                <span id="err-rollNo" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="req-item-id" class="field-label">
+                  Equipment Item <span class="required">*</span>
+                </label>
+                <select id="req-item-id" name="itemId" class="input">
+                  <option value="">-- Select equipment --</option>
+                </select>
+                <span id="req-item-stock-hint" class="field-hint">Select an item to check availability.</span>
+                <span id="err-itemId" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="req-quantity" class="field-label">
+                  Quantity <span class="required">*</span>
+                </label>
+                <input
+                  type="number"
+                  id="req-quantity"
+                  name="quantity"
+                  class="input"
+                  min="1"
+                  max="2"
+                  step="1"
+                  value="1"
+                />
+                <span class="field-hint">Whole number, 1 to 2 units max per request.</span>
+                <span id="err-quantity" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="req-borrow-date" class="field-label">
+                  Borrow Date <span class="required">*</span>
+                </label>
+                <input type="date" id="req-borrow-date" name="borrowDate" class="input" />
+                <span id="err-borrowDate" class="field-error" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="req-return-date" class="field-label">
+                  Return Date <span class="required">*</span>
+                </label>
+                <input type="date" id="req-return-date" name="returnDate" class="input" />
+                <span class="field-hint">Same day up to 7 days from borrow date.</span>
+                <span id="err-returnDate" class="field-error" role="alert"></span>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Submit Request</button>
+              <button type="button" id="req-reset-btn" class="btn btn-secondary">Reset Form</button>
+            </div>
+          </form>
+        </div>
+
+        <aside class="card rules-card" aria-label="Borrowing rules">
+          <h2>Lab Borrowing Rules</h2>
+          <ul class="rules-list">
+            <li>Maximum <strong>2 units</strong> per item per request.</li>
+            <li>Borrow duration is <strong>0 to 7 days</strong> from borrow date.</li>
+            <li>At most <strong>3 active requests</strong> (Pending or Approved) per student.</li>
+            <li>Only <strong>one active request per item</strong> per student at a time.</li>
+            <li>Pending requests do not reserve stock; stock is deducted upon staff approval.</li>
+            <li>Late return fine: <strong>Rs. 10 per day</strong> after return date.</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW C: MY REQUESTS ==================== -->
+    <section id="view-my-requests" class="view-section" aria-labelledby="heading-my-requests" hidden>
+      <div class="section-header">
+        <div>
+          <h1 id="heading-my-requests">My Requests</h1>
+          <p class="section-subtitle">Track request status, overdue alerts, fines, or cancel pending requests.</p>
+        </div>
+        <span id="my-active-pill" class="count-pill" hidden>Active: 0 / 3</span>
+      </div>
+
+      <div class="card lookup-bar">
+        <form id="my-requests-lookup-form" class="lookup-form">
+          <div class="lookup-input-wrap">
+            <label for="my-roll-input" class="field-label">Roll Number</label>
+            <input
+              type="text"
+              id="my-roll-input"
+              class="input input-uppercase"
+              list="known-roll-list"
+              placeholder="Enter your roll number (e.g. EC24B102)"
+              autocomplete="off"
+            />
+            <datalist id="known-roll-list"></datalist>
+          </div>
+          <button type="submit" class="btn btn-primary">View Requests</button>
+        </form>
+      </div>
+
+      <div id="my-requests-table-wrap" class="table-card card" hidden>
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Request ID</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Borrow Date</th>
+              <th>Return Date</th>
+              <th>Status</th>
+              <th>Fine</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="my-requests-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="my-requests-empty" class="empty-state card">
+        <p id="my-requests-empty-title" class="empty-title">Enter your roll number</p>
+        <p id="my-requests-empty-desc" class="empty-desc">
+          Type your student roll number above to view your borrowing history and active requests.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW D: LAB DESK (STAFF VIEW) ==================== -->
+    <section id="view-lab-desk" class="view-section" aria-labelledby="heading-lab-desk" hidden>
+      <div class="section-header">
+        <div>
+          <h1 id="heading-lab-desk">Lab Desk (Staff Console)</h1>
+          <p class="section-subtitle">Approve or reject pending requests, process returns, and simulate dates.</p>
+        </div>
+        <button type="button" id="export-csv-btn" class="btn btn-secondary">Export CSV</button>
+      </div>
+
+      <!-- Today's Date Simulator -->
+      <div class="card sim-date-card">
+        <div class="sim-date-info">
+          <h2>Today&rsquo;s Date Setting</h2>
+          <p class="field-hint">
+            Override the current date to test overdue detection and daily fine calculations (Rs. 10/day).
+          </p>
+        </div>
+        <div class="sim-date-controls">
+          <div class="sim-input-group">
+            <label for="sim-date-input" class="field-label">Simulated Today</label>
+            <input type="date" id="sim-date-input" class="input" />
+          </div>
+          <div class="sim-btn-group">
+            <button type="button" id="sim-date-set" class="btn btn-primary">Set</button>
+            <button type="button" id="sim-date-reset" class="btn btn-secondary">Reset to real date</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Dashboard Metrics -->
+      <div class="stats-grid" aria-label="Lab statistics summary">
+        <div class="card stat-card">
+          <span class="stat-label">Units Issued</span>
+          <strong id="stat-issued" class="stat-value">0</strong>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Overdue Requests</span>
+          <strong id="stat-overdue" class="stat-value stat-danger">0</strong>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Most Borrowed</span>
+          <strong id="stat-top-item" class="stat-value stat-text">—</strong>
+        </div>
+        <div class="card stat-card">
+          <span class="stat-label">Fines Collected</span>
+          <strong id="stat-fines" class="stat-value">Rs. 0</strong>
+        </div>
+      </div>
+
+      <!-- Lab Desk Filters -->
+      <div class="card desk-toolbar">
+        <div class="desk-tabs" role="tablist" aria-label="Request status filter">
+          <button type="button" role="tab" class="tab-btn active" data-desk-tab="Pending" aria-selected="true">
+            Pending <span id="tab-count-pending" class="tab-count">0</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" data-desk-tab="Approved" aria-selected="false">
+            Approved <span id="tab-count-approved" class="tab-count">0</span>
+          </button>
+          <button type="button" role="tab" class="tab-btn" data-desk-tab="All" aria-selected="false">
+            All <span id="tab-count-all" class="tab-count">0</span>
+          </button>
+        </div>
+
+        <div class="desk-search-wrap">
+          <label for="desk-search" class="sr-only">Search by roll number or request ID</label>
+          <input
+            type="search"
+            id="desk-search"
+            class="input"
+            placeholder="Search roll no. or REQ ID..."
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <div id="lab-desk-table-wrap" class="table-card card" hidden>
+        <table class="data-table responsive-table">
+          <thead>
+            <tr>
+              <th>Request ID</th>
+              <th>Student</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Dates</th>
+              <th>Status</th>
+              <th>Fine</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="lab-desk-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="lab-desk-empty" class="empty-state card">
+        <p class="empty-title">No requests in this view</p>
+        <p id="lab-desk-empty-desc" class="empty-desc">There are currently no requests matching your selected tab or search.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <a href="#equipment" class="mobile-nav-link" data-view="equipment">
+      <span class="mobile-nav-icon" aria-hidden="true">⊞</span>
+      <span>Equipment</span>
+    </a>
+    <a href="#request" class="mobile-nav-link" data-view="request">
+      <span class="mobile-nav-icon" aria-hidden="true">＋</span>
+      <span>Request</span>
+    </a>
+    <a href="#my-requests" class="mobile-nav-link" data-view="my-requests">
+      <span class="mobile-nav-icon" aria-hidden="true">☰</span>
+      <span>My Requests</span>
+    </a>
+    <a href="#lab-desk" class="mobile-nav-link" data-view="lab-desk">
+      <span class="mobile-nav-icon" aria-hidden="true">⚙</span>
+      <span>Lab Desk</span>
+    </a>
+  </nav>
+
+  <!-- Accessible Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-card card">
+      <h2 id="confirm-modal-title">Confirm Action</h2>
+      <p id="confirm-modal-message"></p>
+      <div class="modal-actions">
+        <button type="button" id="confirm-cancel-btn" class="btn btn-secondary">Keep Request</button>
+        <button type="button" id="confirm-ok-btn" class="btn btn-danger">Confirm Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
